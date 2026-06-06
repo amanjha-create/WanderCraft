@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WanderCraft Tours — Admin Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0c0f;
+  --surface: #111318;
+  --surface2: #181c23;
+  --border: #22283a;
+  --accent: #e8c547;
+  --accent2: #3dd68c;
+  --danger: #f04e37;
+  --info: #4e9ef5;
+  --text: #e8eaf0;
+  --muted: #6b7280;
+  --card: #13171f;
+  --hover: #1e2433;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; overflow:hidden; }
+
+/* Sidebar */
+.sidebar {
+  width:220px; min-width:220px; background:var(--surface); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; height:100vh; position:sticky; top:0;
+  animation: slideIn .4s ease;
+}
+@keyframes slideIn { from{transform:translateX(-20px);opacity:0} to{transform:translateX(0);opacity:1} }
+.logo { padding:28px 20px 20px; border-bottom:1px solid var(--border); }
+.logo-text { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:2px; color:var(--accent); }
+.logo-sub { font-size:10px; color:var(--muted); letter-spacing:3px; text-transform:uppercase; margin-top:2px; }
+.nav { flex:1; padding:16px 0; overflow-y:auto; }
+.nav-section { padding:8px 20px 4px; font-size:9px; letter-spacing:3px; color:var(--muted); text-transform:uppercase; margin-top:8px; }
+.nav-item {
+  display:flex; align-items:center; gap:10px; padding:10px 20px; cursor:pointer;
+  font-size:13px; color:var(--muted); transition:all .2s; border-left:3px solid transparent; position:relative;
+}
+.nav-item:hover { color:var(--text); background:var(--hover); }
+.nav-item.active { color:var(--accent); background:#1c1e10; border-left-color:var(--accent); }
+.nav-item .icon { font-size:16px; width:20px; text-align:center; }
+.nav-badge { margin-left:auto; background:var(--danger); color:#fff; font-size:9px; padding:2px 6px; border-radius:10px; font-family:'DM Mono',monospace; }
+.sidebar-footer { padding:16px 20px; border-top:1px solid var(--border); }
+.user-chip { display:flex; align-items:center; gap:10px; }
+.avatar { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,var(--accent),#f59e0b); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#000; }
+.user-info .name { font-size:12px; font-weight:600; }
+.user-info .role { font-size:10px; color:var(--muted); }
+
+/* Main */
+.main { flex:1; display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+.topbar {
+  background:var(--surface); border-bottom:1px solid var(--border); padding:0 28px;
+  height:60px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0;
+}
+.topbar-title { font-family:'Bebas Neue',sans-serif; font-size:24px; letter-spacing:2px; color:var(--accent); }
+.topbar-actions { display:flex; align-items:center; gap:12px; }
+.btn {
+  padding:8px 18px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;
+  border:none; transition:all .2s; font-family:'DM Sans',sans-serif; letter-spacing:.5px;
+}
+.btn-primary { background:var(--accent); color:#000; }
+.btn-primary:hover { background:#f5d45e; transform:translateY(-1px); box-shadow:0 4px 16px rgba(232,197,71,.3); }
+.btn-ghost { background:transparent; color:var(--muted); border:1px solid var(--border); }
+.btn-ghost:hover { color:var(--text); border-color:var(--muted); }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-success { background:var(--accent2); color:#000; }
+.btn-info { background:var(--info); color:#fff; }
+.notif-dot { width:8px; height:8px; background:var(--danger); border-radius:50%; position:absolute; top:2px; right:2px; }
+.search-bar {
+  display:flex; align-items:center; gap:8px; background:var(--surface2); border:1px solid var(--border);
+  border-radius:6px; padding:6px 12px; width:220px;
+}
+.search-bar input { background:none; border:none; outline:none; color:var(--text); font-size:12px; width:100%; }
+.search-bar input::placeholder { color:var(--muted); }
+
+/* Content */
+.content { flex:1; overflow-y:auto; padding:24px 28px; }
+
+/* Dashboard Page */
+.page { display:none; animation:fadeUp .3s ease; }
+.page.active { display:block; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+/* Stats */
+.stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+.stat-card {
+  background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px;
+  position:relative; overflow:hidden; transition:all .2s;
+}
+.stat-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+.stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; }
+.stat-card.revenue::before { background:linear-gradient(90deg,var(--accent),#f59e0b); }
+.stat-card.bookings::before { background:linear-gradient(90deg,var(--info),#818cf8); }
+.stat-card.profit::before { background:linear-gradient(90deg,var(--accent2),#10b981); }
+.stat-card.partners::before { background:linear-gradient(90deg,#f472b6,#ec4899); }
+.stat-label { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:2px; margin-bottom:8px; }
+.stat-value { font-family:'Bebas Neue',sans-serif; font-size:36px; letter-spacing:1px; color:var(--text); }
+.stat-value span { font-size:18px; color:var(--muted); }
+.stat-change { font-size:11px; margin-top:4px; }
+.stat-change.up { color:var(--accent2); }
+.stat-change.down { color:var(--danger); }
+.stat-icon { position:absolute; right:16px; top:50%; transform:translateY(-50%); font-size:40px; opacity:.08; }
+
+/* Grid layouts */
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:16px; }
+.card {
+  background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px;
+}
+.card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.card-title { font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:1px; color:var(--accent); }
+.card-subtitle { font-size:11px; color:var(--muted); margin-top:2px; }
+
+/* Table */
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+thead th { text-align:left; padding:10px 12px; font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--border); }
+tbody td { padding:12px 12px; border-bottom:1px solid #1a1e28; vertical-align:middle; }
+tbody tr:hover { background:var(--hover); }
+tbody tr:last-child td { border-bottom:none; }
+.badge {
+  display:inline-block; padding:3px 10px; border-radius:20px; font-size:10px; font-weight:600;
+  text-transform:uppercase; letter-spacing:.5px; font-family:'DM Mono',monospace;
+}
+.badge-green { background:#0d2e1f; color:var(--accent2); border:1px solid #1a5438; }
+.badge-yellow { background:#2a2200; color:var(--accent); border:1px solid #4a3d00; }
+.badge-red { background:#2d1010; color:var(--danger); border:1px solid #5c2020; }
+.badge-blue { background:#0d1e35; color:var(--info); border:1px solid #1a3d6e; }
+.badge-purple { background:#1e1028; color:#c084fc; border:1px solid #3d2060; }
+
+/* Chart bar */
+.bar-chart { display:flex; align-items:flex-end; gap:8px; height:100px; padding-top:8px; }
+.bar-wrap { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.bar { width:100%; border-radius:4px 4px 0 0; transition:all .4s; position:relative; min-height:4px; }
+.bar:hover { opacity:.8; }
+.bar-label { font-size:9px; color:var(--muted); }
+.bar-val { font-size:9px; color:var(--text); font-family:'DM Mono',monospace; }
+
+/* Donut */
+.donut-wrap { display:flex; align-items:center; gap:20px; }
+.donut { position:relative; width:90px; height:90px; flex-shrink:0; }
+.donut svg { transform:rotate(-90deg); }
+.donut-center { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; }
+.donut-pct { font-family:'Bebas Neue',sans-serif; font-size:20px; color:var(--accent); }
+.donut-sub { font-size:8px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+.legend { display:flex; flex-direction:column; gap:6px; }
+.legend-item { display:flex; align-items:center; gap:6px; font-size:11px; }
+.legend-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+/* Page header */
+.page-header { margin-bottom:24px; }
+.page-title { font-family:'Bebas Neue',sans-serif; font-size:32px; letter-spacing:2px; }
+.page-desc { font-size:12px; color:var(--muted); margin-top:4px; }
+.page-actions { display:flex; gap:8px; margin-top:16px; }
+
+/* Form */
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.form-full { grid-column:1/-1; }
+.form-group { display:flex; flex-direction:column; gap:6px; }
+.form-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+.form-input {
+  background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:10px 12px;
+  color:var(--text); font-size:13px; font-family:'DM Sans',sans-serif; outline:none; transition:all .2s;
+}
+.form-input:focus { border-color:var(--accent); box-shadow:0 0 0 2px rgba(232,197,71,.1); }
+.form-input option { background:var(--surface2); }
+.form-section { margin-bottom:24px; padding-bottom:24px; border-bottom:1px solid var(--border); }
+.form-section-title { font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:1px; color:var(--accent); margin-bottom:16px; }
+
+/* Modal */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,.7); backdrop-filter:blur(4px);
+  z-index:1000; display:flex; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity .3s;
+}
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal {
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  width:680px; max-width:95vw; max-height:88vh; overflow-y:auto;
+  transform:scale(.95) translateY(10px); transition:transform .3s;
+  box-shadow:0 24px 80px rgba(0,0,0,.5);
+}
+.modal-overlay.open .modal { transform:scale(1) translateY(0); }
+.modal-header { padding:24px 24px 0; display:flex; align-items:center; justify-content:space-between; }
+.modal-title { font-family:'Bebas Neue',sans-serif; font-size:26px; letter-spacing:1px; color:var(--accent); }
+.modal-close { cursor:pointer; color:var(--muted); font-size:20px; background:none; border:none; transition:.2s; }
+.modal-close:hover { color:var(--danger); }
+.modal-body { padding:24px; }
+.modal-footer { padding:16px 24px 24px; display:flex; justify-content:flex-end; gap:10px; }
+
+/* PnL colors */
+.profit { color:var(--accent2); }
+.loss { color:var(--danger); }
+.neutral { color:var(--accent); }
+
+/* Timeline */
+.timeline { display:flex; flex-direction:column; gap:0; }
+.tl-item { display:flex; gap:12px; padding-bottom:16px; position:relative; }
+.tl-item::before { content:''; position:absolute; left:15px; top:24px; bottom:0; width:1px; background:var(--border); }
+.tl-item:last-child::before { display:none; }
+.tl-dot { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; }
+.tl-content .tl-title { font-size:13px; font-weight:500; margin-bottom:2px; }
+.tl-content .tl-sub { font-size:11px; color:var(--muted); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width:4px; height:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+
+/* Progress */
+.progress-bar { height:4px; background:var(--border); border-radius:2px; overflow:hidden; }
+.progress-fill { height:100%; border-radius:2px; transition:width 1s ease; }
+
+/* Tag */
+.tag { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; background:var(--surface2); border:1px solid var(--border); border-radius:4px; font-size:10px; color:var(--muted); margin:2px; }
+
+/* Tabs */
+.tabs { display:flex; gap:0; border-bottom:1px solid var(--border); margin-bottom:20px; }
+.tab { padding:10px 20px; font-size:12px; font-weight:600; cursor:pointer; color:var(--muted); border-bottom:2px solid transparent; transition:.2s; text-transform:uppercase; letter-spacing:1px; }
+.tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+.tab:hover:not(.active) { color:var(--text); }
+
+/* Responsive-ish scrollable table */
+.action-btns { display:flex; gap:6px; }
+.icon-btn { width:28px; height:28px; border-radius:4px; border:1px solid var(--border); background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:13px; transition:.2s; }
+.icon-btn:hover { background:var(--hover); border-color:var(--muted); }
+
+/* Animated number */
+.num-anim { font-family:'DM Mono',monospace; }
+
+/* Alert */
+.alert { padding:12px 16px; border-radius:8px; font-size:12px; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.alert-warning { background:#1e1800; border:1px solid #4a3d00; color:var(--accent); }
+.alert-success { background:#0a1e14; border:1px solid #1a5438; color:var(--accent2); }
+
+/* Vehicle card */
+.vehicle-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.vehicle-card { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:16px; transition:.2s; }
+.vehicle-card:hover { border-color:var(--accent); }
+.vehicle-emoji { font-size:32px; margin-bottom:8px; }
+.vehicle-name { font-size:14px; font-weight:600; margin-bottom:4px; }
+.vehicle-meta { font-size:11px; color:var(--muted); }
+
+/* Tooltip */
+[data-tip] { position:relative; }
+[data-tip]:hover::after { content:attr(data-tip); position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%); white-space:nowrap; background:#000; color:#fff; font-size:10px; padding:4px 8px; border-radius:4px; pointer-events:none; z-index:100; }
+
+.section-divider { height:1px; background:var(--border); margin:20px 0; }
+
+/* Revenue mini chart */
+.sparkline { display:flex; align-items:flex-end; gap:2px; height:40px; }
+.spark-bar { flex:1; border-radius:2px 2px 0 0; }
+
+/* Status indicator */
+.status-dot { width:6px; height:6px; border-radius:50%; display:inline-block; margin-right:4px; }
+
+/* Package card grid */
+.pkg-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.pkg-card { background:var(--surface2); border:1px solid var(--border); border-radius:12px; overflow:hidden; transition:.2s; }
+.pkg-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+.pkg-banner { height:80px; display:flex; align-items:center; justify-content:center; font-size:36px; }
+.pkg-body { padding:14px; }
+.pkg-name { font-weight:700; font-size:14px; margin-bottom:4px; }
+.pkg-meta { font-size:11px; color:var(--muted); margin-bottom:10px; }
+.pkg-price { font-family:'Bebas Neue',sans-serif; font-size:22px; color:var(--accent); }
+.pkg-price span { font-size:12px; color:var(--muted); font-family:'DM Sans',sans-serif; }
+.pkg-footer { display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+.pkg-tags { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-text">✈ WanderCraft</div>
+    <div class="logo-sub">Tour Management</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Core</div>
+    <div class="nav-item active" onclick="showPage('dashboard',this)"><span class="icon">⬛</span> Dashboard</div>
+    <div class="nav-item" onclick="showPage('packages',this)"><span class="icon">📦</span> Tour Packages</div>
+    <div class="nav-item" onclick="showPage('bookings',this)"><span class="icon">📋</span> Bookings <span class="nav-badge">12</span></div>
+    <div class="nav-section">Operations</div>
+    <div class="nav-item" onclick="showPage('passengers',this)"><span class="icon">👤</span> Passengers</div>
+    <div class="nav-item" onclick="showPage('vehicles',this)"><span class="icon">🚌</span> Fleet & Vehicles</div>
+    <div class="nav-item" onclick="showPage('partners',this)"><span class="icon">🤝</span> Partners</div>
+    <div class="nav-section">Finance</div>
+    <div class="nav-item" onclick="showPage('revenue',this)"><span class="icon">💰</span> Revenue & P&L</div>
+    <div class="nav-item" onclick="showPage('expenses',this)"><span class="icon">💸</span> Expenses</div>
+    <div class="nav-section">Management</div>
+    <div class="nav-item" onclick="showPage('guides',this)"><span class="icon">🎙️</span> Tour Guides</div>
+    <div class="nav-item" onclick="showPage('reports',this)"><span class="icon">📊</span> Reports</div>
+    <div class="nav-item" onclick="showPage('settings',this)"><span class="icon">⚙️</span> Settings</div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="avatar">AD</div>
+      <div class="user-info">
+        <div class="name">Admin User</div>
+        <div class="role">Super Admin</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">Dashboard</div>
+    <div class="topbar-actions">
+      <div class="search-bar"><span>🔍</span><input type="text" placeholder="Search anything…"></div>
+      <button class="btn btn-ghost" style="position:relative">🔔<span class="notif-dot"></span></button>
+      <button class="btn btn-primary" onclick="showQuickAction()">+ New Booking</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card revenue">
+          <div class="stat-label">Total Revenue</div>
+          <div class="stat-value"><span>₹</span><span class="num-anim" data-target="4820000">0</span></div>
+          <div class="stat-change up">↑ 18.4% vs last month</div>
+          <div class="stat-icon">💰</div>
+        </div>
+        <div class="stat-card bookings">
+          <div class="stat-label">Active Bookings</div>
+          <div class="stat-value"><span class="num-anim" data-target="247">0</span></div>
+          <div class="stat-change up">↑ 32 new this week</div>
+          <div class="stat-icon">📋</div>
+        </div>
+        <div class="stat-card profit">
+          <div class="stat-label">Net Profit</div>
+          <div class="stat-value"><span>₹</span><span class="num-anim" data-target="1364000">0</span></div>
+          <div class="stat-change up">↑ Margin 28.3%</div>
+          <div class="stat-icon">📈</div>
+        </div>
+        <div class="stat-card partners">
+          <div class="stat-label">Active Partners</div>
+          <div class="stat-value"><span class="num-anim" data-target="38">0</span></div>
+          <div class="stat-change up">↑ 5 joined this month</div>
+          <div class="stat-icon">🤝</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Monthly Revenue Chart -->
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Monthly Revenue</div><div class="card-subtitle">2025–26 performance</div></div>
+            <select class="form-input" style="width:auto;padding:4px 8px;font-size:11px">
+              <option>FY 2025-26</option><option>FY 2024-25</option>
+            </select>
+          </div>
+          <div class="bar-chart" id="revenue-chart"></div>
+          <div style="display:flex;gap:16px;margin-top:12px">
+            <div style="font-size:11px;color:var(--muted)"><span style="display:inline-block;width:10px;height:10px;background:var(--accent);border-radius:2px;margin-right:4px"></span>Revenue</div>
+            <div style="font-size:11px;color:var(--muted)"><span style="display:inline-block;width:10px;height:10px;background:var(--accent2);border-radius:2px;margin-right:4px"></span>Profit</div>
+          </div>
+        </div>
+
+        <!-- Package Distribution -->
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Package Mix</div><div class="card-subtitle">Booking share by type</div></div>
+          </div>
+          <div class="donut-wrap">
+            <div class="donut">
+              <svg width="90" height="90" viewBox="0 0 90 90">
+                <circle cx="45" cy="45" r="35" fill="none" stroke="#22283a" stroke-width="12"/>
+                <circle cx="45" cy="45" r="35" fill="none" stroke="#e8c547" stroke-width="12" stroke-dasharray="88 132" stroke-dashoffset="0"/>
+                <circle cx="45" cy="45" r="35" fill="none" stroke="#3dd68c" stroke-width="12" stroke-dasharray="66 154" stroke-dashoffset="-88"/>
+                <circle cx="45" cy="45" r="35" fill="none" stroke="#4e9ef5" stroke-width="12" stroke-dasharray="44 176" stroke-dashoffset="-154"/>
+                <circle cx="45" cy="45" r="35" fill="none" stroke="#f472b6" stroke-width="12" stroke-dasharray="22 198" stroke-dashoffset="-198"/>
+              </svg>
+              <div class="donut-center"><div class="donut-pct">247</div><div class="donut-sub">bookings</div></div>
+            </div>
+            <div class="legend">
+              <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>International — 40%</div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div>Domestic — 30%</div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--info)"></div>Adventure — 20%</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#f472b6)"></div>Honeymoon — 10%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Recent Bookings -->
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Recent Bookings</div><div class="card-subtitle">Last 24 hours</div></div>
+            <button class="btn btn-ghost" onclick="showPage('bookings',null)" style="font-size:11px;padding:4px 10px">View All</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Booking ID</th><th>Partner</th><th>Package</th><th>Pax</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td class="num-anim">#WC-2841</td><td>TravelNest</td><td>Manali 7D</td><td>4</td><td><span class="badge badge-green">Confirmed</span></td></tr>
+                <tr><td>#WC-2840</td><td>GlobeHop</td><td>Kerala 5D</td><td>2</td><td><span class="badge badge-yellow">Pending</span></td></tr>
+                <tr><td>#WC-2839</td><td>SkyBound</td><td>Rajasthan 10D</td><td>6</td><td><span class="badge badge-green">Confirmed</span></td></tr>
+                <tr><td>#WC-2838</td><td>WanderlustCo</td><td>Goa 4D</td><td>3</td><td><span class="badge badge-blue">In Transit</span></td></tr>
+                <tr><td>#WC-2837</td><td>TripMaker</td><td>Ladakh 8D</td><td>8</td><td><span class="badge badge-red">Cancelled</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Activity Feed -->
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Activity Log</div><div class="card-subtitle">System events</div></div>
+          </div>
+          <div class="timeline">
+            <div class="tl-item">
+              <div class="tl-dot" style="background:#1e2e10"><span>✅</span></div>
+              <div class="tl-content"><div class="tl-title">Booking #WC-2841 Confirmed</div><div class="tl-sub">TravelNest · 2 min ago</div></div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot" style="background:#0d1e35"><span>🚌</span></div>
+              <div class="tl-content"><div class="tl-title">Vehicle MH-12-AB-3456 Dispatched</div><div class="tl-sub">Pune to Mahabaleshwar · 18 min ago</div></div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot" style="background:#2a2200"><span>⚠️</span></div>
+              <div class="tl-content"><div class="tl-title">Payment Pending — #WC-2840</div><div class="tl-sub">GlobeHop · ₹42,000 · 1 hr ago</div></div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot" style="background:#1e1028"><span>🤝</span></div>
+              <div class="tl-content"><div class="tl-title">New Partner Joined — SunriseTravels</div><div class="tl-sub">Mumbai · 3 hr ago</div></div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot" style="background:#2d1010"><span>❌</span></div>
+              <div class="tl-content"><div class="tl-title">Booking #WC-2837 Cancelled</div><div class="tl-sub">Refund initiated ₹68,000 · 5 hr ago</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div class="alert alert-warning">⚠️ &nbsp;3 vehicles require maintenance check before scheduled departures this weekend.</div>
+      <div class="alert alert-success">✅ &nbsp;Monthly targets achieved — Revenue up ₹8.4L from last month!</div>
+    </div>
+
+    <!-- ===== PACKAGES ===== -->
+    <div class="page" id="page-packages">
+      <div class="page-header">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div class="page-title">Tour Packages</div>
+            <div class="page-desc">Manage all tour products offered to partner agencies</div>
+          </div>
+          <button class="btn btn-primary" onclick="openModal('pkg-modal')">+ Add Package</button>
+        </div>
+        <div class="tabs" style="margin-top:16px">
+          <div class="tab active" onclick="setTab(this,'pkgTab','all')">All (24)</div>
+          <div class="tab" onclick="setTab(this,'pkgTab','active')">Active (18)</div>
+          <div class="tab" onclick="setTab(this,'pkgTab','draft')">Draft (4)</div>
+          <div class="tab" onclick="setTab(this,'pkgTab','archive')">Archived (2)</div>
+        </div>
+      </div>
+      <div class="pkg-grid">
+        <div class="pkg-card">
+          <div class="pkg-banner" style="background:linear-gradient(135deg,#1a2a4a,#0a1428)">🏔️</div>
+          <div class="pkg-body">
+            <div class="pkg-name">Manali Snow Retreat</div>
+            <div class="pkg-tags">
+              <span class="tag">7 Days / 6 Nights</span>
+              <span class="tag">Max 16 Pax</span>
+              <span class="tag">Adventure</span>
+            </div>
+            <div class="pkg-meta">Volvo Bus + Hotel 3★ · Departure: Every Fri</div>
+            <div class="pkg-price">₹18,500 <span>/ person</span></div>
+            <div class="pkg-footer">
+              <span class="badge badge-green">Active</span>
+              <div class="action-btns">
+                <button class="icon-btn" data-tip="Edit">✏️</button>
+                <button class="icon-btn" data-tip="Itinerary">🗺️</button>
+                <button class="icon-btn" data-tip="Duplicate">📋</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pkg-card">
+          <div class="pkg-banner" style="background:linear-gradient(135deg,#1a3a2a,#0a2010)">🌴</div>
+          <div class="pkg-body">
+            <div class="pkg-name">Kerala Backwaters</div>
+            <div class="pkg-tags">
+              <span class="tag">5 Days / 4 Nights</span>
+              <span class="tag">Max 20 Pax</span>
+              <span class="tag">Nature</span>
+            </div>
+            <div class="pkg-meta">AC Bus + Houseboat · Every Mon & Thu</div>
+            <div class="pkg-price">₹14,200 <span>/ person</span></div>
+            <div class="pkg-footer">
+              <span class="badge badge-green">Active</span>
+              <div class="action-btns">
+                <button class="icon-btn">✏️</button>
+                <button class="icon-btn">🗺️</button>
+                <button class="icon-btn">📋</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pkg-card">
+          <div class="pkg-banner" style="background:linear-gradient(135deg,#3a1a00,#1e0e00)">🐪</div>
+          <div class="pkg-body">
+            <div class="pkg-name">Rajasthan Royal Tour</div>
+            <div class="pkg-tags">
+              <span class="tag">10 Days / 9 Nights</span>
+              <span class="tag">Max 24 Pax</span>
+              <span class="tag">Heritage</span>
+            </div>
+            <div class="pkg-meta">Luxury Coach + Hotel 4★ · Every Sat</div>
+            <div class="pkg-price">₹32,000 <span>/ person</span></div>
+            <div class="pkg-footer">
+              <span class="badge badge-green">Active</span>
+              <div class="action-btns">
+                <button class="icon-btn">✏️</button>
+                <button class="icon-btn">🗺️</button>
+                <button class="icon-btn">📋</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pkg-card">
+          <div class="pkg-banner" style="background:linear-gradient(135deg,#1a1a3a,#0a0a1e)">🌌</div>
+          <div class="pkg-body">
+            <div class="pkg-name">Ladakh Stargazing</div>
+            <div class="pkg-tags">
+              <span class="tag">8 Days / 7 Nights</span>
+              <span class="tag">Max 12 Pax</span>
+              <span class="tag">Adventure</span>
+            </div>
+            <div class="pkg-meta">SUV Fleet + Camps · Jun–Sep only</div>
+            <div class="pkg-price">₹28,800 <span>/ person</span></div>
+            <div class="pkg-footer">
+              <span class="badge badge-yellow">Draft</span>
+              <div class="action-btns">
+                <button class="icon-btn">✏️</button>
+                <button class="icon-btn">🗺️</button>
+                <button class="icon-btn">📋</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pkg-card">
+          <div class="pkg-banner" style="background:linear-gradient(135deg,#2a1028,#180a18)">🌸</div>
+          <div class="pkg-body">
+            <div class="pkg-name">Shimla Honeymoon</div>
+            <div class="pkg-tags">
+              <span class="tag">4 Days / 3 Nights</span>
+              <span class="tag">Max 2 Pax</span>
+              <span class="tag">Romance</span>
+            </div>
+            <div class="pkg-meta">Private Cab + Hotel 5★ · On Request</div>
+            <div class="pkg-price">₹22,500 <span>/ couple</span></div>
+            <div class="pkg-footer">
+              <span class="badge badge-green">Active</span>
+              <div class="action-btns">
+                <button class="icon-btn">✏️</button>
+                <button class="icon-btn">🗺️</button>
+                <button class="icon-btn">📋</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pkg-card">
+          <div class="pkg-banner" style="background:linear-gradient(135deg,#2a2a0a,#181800)">🏖️</div>
+          <div class="pkg-body">
+            <div class="pkg-name">Goa Beach Fiesta</div>
+            <div class="pkg-tags">
+              <span class="tag">4 Days / 3 Nights</span>
+              <span class="tag">Max 30 Pax</span>
+              <span class="tag">Beach</span>
+            </div>
+            <div class="pkg-meta">AC Bus + Resort · Year Round</div>
+            <div class="pkg-price">₹9,800 <span>/ person</span></div>
+            <div class="pkg-footer">
+              <span class="badge badge-green">Active</span>
+              <div class="action-btns">
+                <button class="icon-btn">✏️</button>
+                <button class="icon-btn">🗺️</button>
+                <button class="icon-btn">📋</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== BOOKINGS ===== -->
+    <div class="page" id="page-bookings">
+      <div class="page-header">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div class="page-title">Bookings Management</div>
+            <div class="page-desc">All partner bookings — track, confirm and manage</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost">📤 Export</button>
+            <button class="btn btn-primary" onclick="openModal('booking-modal')">+ New Booking</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+          <select class="form-input" style="width:auto"><option>All Status</option><option>Confirmed</option><option>Pending</option><option>In Transit</option><option>Completed</option><option>Cancelled</option></select>
+          <select class="form-input" style="width:auto"><option>All Partners</option><option>TravelNest</option><option>GlobeHop</option><option>SkyBound</option></select>
+          <select class="form-input" style="width:auto"><option>All Packages</option><option>Manali 7D</option><option>Kerala 5D</option><option>Rajasthan 10D</option></select>
+          <input type="date" class="form-input" style="width:auto">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Booking ID</th><th>Partner</th><th>Package</th><th>Departure</th><th>Pax</th><th>Vehicle</th><th>Guide</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>#WC-2841</strong></td>
+                <td>TravelNest</td>
+                <td>Manali 7D/6N</td>
+                <td>15 Jun 2025</td>
+                <td>4 Adults</td>
+                <td>Volvo BUS-01</td>
+                <td>Raj Sharma</td>
+                <td class="profit">₹74,000</td>
+                <td><span class="badge badge-green">Confirmed</span></td>
+                <td><div class="action-btns"><button class="icon-btn">👁️</button><button class="icon-btn">✏️</button><button class="icon-btn">🗑️</button></div></td>
+              </tr>
+              <tr>
+                <td><strong>#WC-2840</strong></td>
+                <td>GlobeHop</td>
+                <td>Kerala 5D/4N</td>
+                <td>20 Jun 2025</td>
+                <td>2 Adults</td>
+                <td>AC Bus-03</td>
+                <td>Priya Nair</td>
+                <td class="neutral">₹28,400</td>
+                <td><span class="badge badge-yellow">Pending</span></td>
+                <td><div class="action-btns"><button class="icon-btn">👁️</button><button class="icon-btn">✏️</button><button class="icon-btn">🗑️</button></div></td>
+              </tr>
+              <tr>
+                <td><strong>#WC-2839</strong></td>
+                <td>SkyBound</td>
+                <td>Rajasthan 10D</td>
+                <td>22 Jun 2025</td>
+                <td>6 Adults</td>
+                <td>Luxury Coach-02</td>
+                <td>Amit Joshi</td>
+                <td class="profit">₹1,92,000</td>
+                <td><span class="badge badge-green">Confirmed</span></td>
+                <td><div class="action-btns"><button class="icon-btn">👁️</button><button class="icon-btn">✏️</button><button class="icon-btn">🗑️</button></div></td>
+              </tr>
+              <tr>
+                <td><strong>#WC-2838</strong></td>
+                <td>WanderlustCo</td>
+                <td>Goa 4D/3N</td>
+                <td>10 Jun 2025</td>
+                <td>3 Adults</td>
+                <td>Innova-05</td>
+                <td>Sunita Das</td>
+                <td class="neutral">₹29,400</td>
+                <td><span class="badge badge-blue">In Transit</span></td>
+                <td><div class="action-btns"><button class="icon-btn">👁️</button><button class="icon-btn">✏️</button><button class="icon-btn">🗑️</button></div></td>
+              </tr>
+              <tr>
+                <td><strong>#WC-2837</strong></td>
+                <td>TripMaker</td>
+                <td>Ladakh 8D/7N</td>
+                <td>5 Jun 2025</td>
+                <td>8 Adults</td>
+                <td>SUV Fleet x3</td>
+                <td>Vikram Singh</td>
+                <td class="loss">₹2,30,400</td>
+                <td><span class="badge badge-red">Cancelled</span></td>
+                <td><div class="action-btns"><button class="icon-btn">👁️</button><button class="icon-btn">✏️</button><button class="icon-btn">🗑️</button></div></td>
+              </tr>
+              <tr>
+                <td><strong>#WC-2836</strong></td>
+                <td>EasyTrips</td>
+                <td>Shimla Honeymoon</td>
+                <td>8 Jun 2025</td>
+                <td>2 Adults</td>
+                <td>Swift Dzire-09</td>
+                <td>N/A</td>
+                <td class="profit">₹22,500</td>
+                <td><span class="badge badge-purple">Completed</span></td>
+                <td><div class="action-btns"><button class="icon-btn">👁️</button><button class="icon-btn">✏️</button><button class="icon-btn">🗑️</button></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;font-size:12px;color:var(--muted)">
+          <span>Showing 1–6 of 247 bookings</span>
+          <div style="display:flex;gap:4px">
+            <button class="btn btn-ghost" style="padding:4px 10px">← Prev</button>
+            <button class="btn btn-primary" style="padding:4px 10px">1</button>
+            <button class="btn btn-ghost" style="padding:4px 10px">2</button>
+            <button class="btn btn-ghost" style="padding:4px 10px">3</button>
+            <button class="btn btn-ghost" style="padding:4px 10px">Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PASSENGERS ===== -->
+    <div class="page" id="page-passengers">
+      <div class="page-header">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div><div class="page-title">Passenger Registry</div><div class="page-desc">All traveller records with ID verification status</div></div>
+          <button class="btn btn-primary">+ Add Passenger</button>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:16px">
+        <div class="stat-card" style="border:1px solid var(--border)">
+          <div class="stat-label">Total Passengers</div>
+          <div class="stat-value" style="font-size:28px">1,842</div>
+          <div class="stat-change up">↑ 89 this month</div>
+        </div>
+        <div class="stat-card" style="border:1px solid var(--border)">
+          <div class="stat-label">ID Verified</div>
+          <div class="stat-value" style="font-size:28px;color:var(--accent2)">1,620</div>
+          <div class="stat-change up">88% completion rate</div>
+        </div>
+        <div class="stat-card" style="border:1px solid var(--border)">
+          <div class="stat-label">Pending Verification</div>
+          <div class="stat-value" style="font-size:28px;color:var(--accent)">222</div>
+          <div class="stat-change down">↓ Requires attention</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Passenger List</div>
+          <div class="search-bar" style="width:200px"><span>🔍</span><input type="text" placeholder="Search passengers…"></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Age</th><th>Gender</th><th>ID Type</th><th>ID Number</th><th>Phone</th><th>Booking</th><th>Emergency Contact</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Rahul Mehta</strong></td><td>34</td><td>M</td><td>Aadhaar</td><td>XXXX-XXXX-4521</td><td>+91 98765 43210</td><td>#WC-2841</td><td>Sunita Mehta · 98765 11111</td><td><span class="badge badge-green">Verified</span></td></tr>
+              <tr><td><strong>Priya Sharma</strong></td><td>28</td><td>F</td><td>Passport</td><td>P9823XXX</td><td>+91 87654 32109</td><td>#WC-2841</td><td>Arun Sharma · 87654 22222</td><td><span class="badge badge-green">Verified</span></td></tr>
+              <tr><td><strong>Anjali Gupta</strong></td><td>45</td><td>F</td><td>Voter ID</td><td>XYZ1234567</td><td>+91 76543 21098</td><td>#WC-2839</td><td>Suresh Gupta · 76543 33333</td><td><span class="badge badge-yellow">Pending</span></td></tr>
+              <tr><td><strong>Mohammed Ali</strong></td><td>29</td><td>M</td><td>Driving Lic</td><td>MH01-XXXX-2024</td><td>+91 65432 10987</td><td>#WC-2838</td><td>Fatima Ali · 65432 44444</td><td><span class="badge badge-green">Verified</span></td></tr>
+              <tr><td><strong>Sneha Patil</strong></td><td>22</td><td>F</td><td>Aadhaar</td><td>XXXX-XXXX-9832</td><td>+91 54321 09876</td><td>#WC-2836</td><td>Vijay Patil · 54321 55555</td><td><span class="badge badge-red">Rejected</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== VEHICLES ===== -->
+    <div class="page" id="page-vehicles">
+      <div class="page-header">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div><div class="page-title">Fleet Management</div><div class="page-desc">Vehicles, drivers, maintenance and availability</div></div>
+          <button class="btn btn-primary">+ Add Vehicle</button>
+        </div>
+      </div>
+      <div class="stats-grid" style="margin-bottom:20px">
+        <div class="stat-card" style="border:1px solid var(--border)">
+          <div class="stat-label">Total Fleet</div><div class="stat-value" style="font-size:28px">24</div>
+          <div class="stat-change">Vehicles registered</div>
+        </div>
+        <div class="stat-card" style="border:1px solid var(--border)">
+          <div class="stat-label">On Route</div><div class="stat-value" style="font-size:28px;color:var(--info)">8</div>
+          <div class="stat-change">Currently deployed</div>
+        </div>
+        <div class="stat-card" style="border:1px solid var(--border)">
+          <div class="stat-label">Available</div><div class="stat-value" style="font-size:28px;color:var(--accent2)">13</div>
+          <div class="stat-change">Ready for dispatch</div>
+        </div>
+        <div class="stat-card" style="border:1px solid var(--border)">
+          <div class="stat-label">Maintenance</div><div class="stat-value" style="font-size:28px;color:var(--danger)">3</div>
+          <div class="stat-change down">Needs attention</div>
+        </div>
+      </div>
+      <div class="vehicle-grid">
+        <div class="vehicle-card">
+          <div class="vehicle-emoji">🚌</div>
+          <div class="vehicle-name">Volvo Multi-Axle BUS-01</div>
+          <div class="vehicle-meta">Cap: 45 · MH-12-WC-0001</div>
+          <div style="margin-top:8px;font-size:11px;display:flex;flex-direction:column;gap:4px">
+            <div>Driver: <strong>Ramesh Kumar</strong></div>
+            <div>Next Service: <strong>20 Jun 2025</strong></div>
+            <div style="margin-top:4px"><span class="badge badge-blue">On Route</span></div>
+          </div>
+          <div style="margin-top:10px"><div class="progress-bar"><div class="progress-fill" style="width:70%;background:var(--info)"></div></div><div style="font-size:10px;color:var(--muted);margin-top:2px">Utilization 70%</div></div>
+        </div>
+        <div class="vehicle-card">
+          <div class="vehicle-emoji">🚐</div>
+          <div class="vehicle-name">Tempo Traveller TT-02</div>
+          <div class="vehicle-meta">Cap: 17 · MH-12-WC-0002</div>
+          <div style="margin-top:8px;font-size:11px;display:flex;flex-direction:column;gap:4px">
+            <div>Driver: <strong>Sunil Patil</strong></div>
+            <div>Next Service: <strong>8 Jul 2025</strong></div>
+            <div style="margin-top:4px"><span class="badge badge-green">Available</span></div>
+          </div>
+          <div style="margin-top:10px"><div class="progress-bar"><div class="progress-fill" style="width:45%;background:var(--accent2)"></div></div><div style="font-size:10px;color:var(--muted);margin-top:2px">Utilization 45%</div></div>
+        </div>
+        <div class="vehicle-card">
+          <div class="vehicle-emoji">🚗</div>
+          <div class="vehicle-name">Innova Crysta INN-05</div>
+          <div class="vehicle-meta">Cap: 7 · MH-12-WC-0005</div>
+          <div style="margin-top:8px;font-size:11px;display:flex;flex-direction:column;gap:4px">
+            <div>Driver: <strong>Anil Desai</strong></div>
+            <div>Next Service: <strong>Overdue!</strong></div>
+            <div style="margin-top:4px"><span class="badge badge-red">Maintenance</span></div>
+          </div>
+          <div style="margin-top:10px"><div class="progress-bar"><div class="progress-fill" style="width:90%;background:var(--danger)"></div></div><div style="font-size:10px;color:var(--muted);margin-top:2px">Utilization 90%</div></div>
+        </div>
+        <div class="vehicle-card">
+          <div class="vehicle-emoji">🏎️</div>
+          <div class="vehicle-name">Luxury Coaster LC-02</div>
+          <div class="vehicle-meta">Cap: 30 · MH-12-WC-0010</div>
+          <div style="margin-top:8px;font-size:11px;display:flex;flex-direction:column;gap:4px">
+            <div>Driver: <strong>Pramod Jadhav</strong></div>
+            <div>Next Service: <strong>1 Aug 2025</strong></div>
+            <div style="margin-top:4px"><span class="badge badge-green">Available</span></div>
+          </div>
+          <div style="margin-top:10px"><div class="progress-bar"><div class="progress-fill" style="width:30%;background:var(--accent2)"></div></div><div style="font-size:10px;color:var(--muted);margin-top:2px">Utilization 30%</div></div>
+        </div>
+        <div class="vehicle-card">
+          <div class="vehicle-emoji">🚙</div>
+          <div class="vehicle-name">Mahindra Scorpio SC-07</div>
+          <div class="vehicle-meta">Cap: 7 · MH-12-WC-0007</div>
+          <div style="margin-top:8px;font-size:11px;display:flex;flex-direction:column;gap:4px">
+            <div>Driver: <strong>Deepak Singh</strong></div>
+            <div>Next Service: <strong>15 Jun 2025</strong></div>
+            <div style="margin-top:4px"><span class="badge badge-blue">On Route</span></div>
+          </div>
+          <div style="margin-top:10px"><div class="progress-bar"><div class="progress-fill" style="width:60%;background:var(--info)"></div></div><div style="font-size:10px;color:var(--muted);margin-top:2px">Utilization 60%</div></div>
+        </div>
+        <div class="vehicle-card">
+          <div class="vehicle-emoji">🚌</div>
+          <div class="vehicle-name">AC Sleeper Bus SB-03</div>
+          <div class="vehicle-meta">Cap: 36 · MH-12-WC-0003</div>
+          <div style="margin-top:8px;font-size:11px;display:flex;flex-direction:column;gap:4px">
+            <div>Driver: <strong>Mahesh Rao</strong></div>
+            <div>Next Service: <strong>25 Jul 2025</strong></div>
+            <div style="margin-top:4px"><span class="badge badge-green">Available</span></div>
+          </div>
+          <div style="margin-top:10px"><div class="progress-bar"><div class="progress-fill" style="width:55%;background:var(--accent2)"></div></div><div style="font-size:10px;color:var(--muted);margin-top:2px">Utilization 55%</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PARTNERS ===== -->
+    <div class="page" id="page-partners">
+      <div class="page-header">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div><div class="page-title">Partner Agencies</div><div class="page-desc">Third-party travel agents who book your tours</div></div>
+          <button class="btn btn-primary">+ Onboard Partner</button>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:16px">
+        <div class="stat-card" style="border:1px solid var(--border)"><div class="stat-label">Total Partners</div><div class="stat-value" style="font-size:28px">38</div><div class="stat-change up">Active agencies</div></div>
+        <div class="stat-card" style="border:1px solid var(--border)"><div class="stat-label">Top Partner Revenue</div><div class="stat-value" style="font-size:28px">₹8.4L</div><div class="stat-change">TravelNest this month</div></div>
+        <div class="stat-card" style="border:1px solid var(--border)"><div class="stat-label">Partner Commission</div><div class="stat-value" style="font-size:28px;color:var(--danger)">₹2.1L</div><div class="stat-change">Paid this month</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Partner Directory</div><button class="btn btn-ghost" style="font-size:11px;padding:4px 10px">📤 Export CSV</button></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Agency</th><th>Contact</th><th>City</th><th>Commission %</th><th>Bookings</th><th>Revenue</th><th>Outstanding</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              <tr><td><strong>TravelNest Pvt. Ltd.</strong></td><td>Rohan Kapoor<br><span style="color:var(--muted);font-size:10px">+91 98001 11111</span></td><td>Mumbai</td><td>12%</td><td>84</td><td class="profit">₹8,40,000</td><td class="loss">₹42,000</td><td><span class="badge badge-green">Active</span></td><td><div class="action-btns"><button class="icon-btn">👁️</button><button class="icon-btn">✏️</button></div></td></tr>
+              <tr><td><strong>GlobeHop Tours</strong></td><td>Neha Joshi<br><span style="color:var(--muted);font-size:10px">+91 97001 22222</span></td><td>Pune</td><td>10%</td><td>56</td><td class="profit">₹5,20,000</td><td>₹0</td><td><span class="badge badge-green">Active</span></td><td><div class="action-btns"><button class="icon-btn">👁️</button><button class="icon-btn">✏️</button></div></td></tr>
+              <tr><td><strong>SkyBound Holidays</strong></td><td>Arjun Reddy<br><span style="color:var(--muted);font-size:10px">+91 96001 33333</span></td><td>Hyderabad</td><td>10%</td><td>43</td><td class="profit">₹4,10,000</td><td class="loss">₹1,04,000</td><td><span class="badge badge-green">Active</span></td><td><div class="action-btns"><button class="icon-btn">👁️</button><button class="icon-btn">✏️</button></div></td></tr>
+              <tr><td><strong>WanderlustCo</strong></td><td>Kavita Menon<br><span style="color:var(--muted);font-size:10px">+91 95001 44444</span></td><td>Bengaluru</td><td>8%</td><td>31</td><td class="profit">₹2,80,000</td><td>₹0</td><td><span class="badge badge-yellow">Trial</span></td><td><div class="action-btns"><button class="icon-btn">👁️</button><button class="icon-btn">✏️</button></div></td></tr>
+              <tr><td><strong>TripMaker Inc.</strong></td><td>Sanjay Gupta<br><span style="color:var(--muted);font-size:10px">+91 94001 55555</span></td><td>Delhi</td><td>15%</td><td>28</td><td class="neutral">₹2,40,000</td><td class="loss">₹68,000</td><td><span class="badge badge-red">Suspended</span></td><td><div class="action-btns"><button class="icon-btn">👁️</button><button class="icon-btn">✏️</button></div></td></tr>
+              <tr><td><strong>SunriseTravels</strong></td><td>Anita Shah<br><span style="color:var(--muted);font-size:10px">+91 93001 66666</span></td><td>Mumbai</td><td>10%</td><td>0</td><td>₹0</td><td>₹0</td><td><span class="badge badge-blue">New</span></td><td><div class="action-btns"><button class="icon-btn">👁️</button><button class="icon-btn">✏️</button></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== REVENUE & PnL ===== -->
+    <div class="page" id="page-revenue">
+      <div class="page-header">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div><div class="page-title">Revenue & Profit/Loss</div><div class="page-desc">Complete financial overview</div></div>
+          <div style="display:flex;gap:8px">
+            <select class="form-input" style="width:auto"><option>June 2025</option><option>May 2025</option><option>Q1 FY26</option></select>
+            <button class="btn btn-ghost">📊 Report</button>
+          </div>
+        </div>
+      </div>
+      <div class="stats-grid" style="margin-bottom:20px">
+        <div class="stat-card revenue">
+          <div class="stat-label">Gross Revenue</div><div class="stat-value"><span>₹</span>48.2L</div>
+          <div class="stat-change up">↑ 18.4% MoM</div><div class="stat-icon">💰</div>
+        </div>
+        <div class="stat-card" style="border:1px solid var(--border)">
+          <div class="stat-label">Total Expenses</div><div class="stat-value" style="font-size:28px;color:var(--danger)"><span style="font-size:16px">₹</span>33.8L</div>
+          <div class="stat-change down">↑ 12% vs prev</div>
+        </div>
+        <div class="stat-card profit">
+          <div class="stat-label">Net Profit</div><div class="stat-value"><span>₹</span>13.6L</div>
+          <div class="stat-change up">Margin: 28.3%</div><div class="stat-icon">📈</div>
+        </div>
+        <div class="stat-card" style="border:1px solid var(--border)">
+          <div class="stat-label">Commission Paid</div><div class="stat-value" style="font-size:28px;color:#f472b6"><span style="font-size:16px">₹</span>5.2L</div>
+          <div class="stat-change">10.8% of revenue</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Expense Breakdown -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">Expense Breakdown</div><div class="card-subtitle">June 2025</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Category</th><th>Budget</th><th>Actual</th><th>Variance</th><th>%</th></tr></thead>
+              <tbody>
+                <tr><td>🚌 Vehicle Costs</td><td>₹8,00,000</td><td class="loss">₹9,20,000</td><td class="loss">-₹1,20,000</td><td><span class="badge badge-red">+15%</span></td></tr>
+                <tr><td>🏨 Hotel/Stay</td><td>₹12,00,000</td><td class="profit">₹11,40,000</td><td class="profit">+₹60,000</td><td><span class="badge badge-green">-5%</span></td></tr>
+                <tr><td>🎙️ Guide Fees</td><td>₹2,50,000</td><td class="neutral">₹2,50,000</td><td>₹0</td><td><span class="badge badge-yellow">0%</span></td></tr>
+                <tr><td>🍽️ Meals</td><td>₹4,00,000</td><td class="profit">₹3,70,000</td><td class="profit">+₹30,000</td><td><span class="badge badge-green">-7.5%</span></td></tr>
+                <tr><td>🎫 Entry/Permits</td><td>₹1,50,000</td><td class="loss">₹1,80,000</td><td class="loss">-₹30,000</td><td><span class="badge badge-red">+20%</span></td></tr>
+                <tr><td>📣 Marketing</td><td>₹2,00,000</td><td class="neutral">₹2,00,000</td><td>₹0</td><td><span class="badge badge-yellow">0%</span></td></tr>
+                <tr><td>🏢 Overheads</td><td>₹3,00,000</td><td class="profit">₹3,40,000</td><td class="loss">-₹40,000</td><td><span class="badge badge-red">+13%</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- P&L by Package -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">P&L by Package</div><div class="card-subtitle">Net margin per tour</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Package</th><th>Revenue</th><th>Cost</th><th>Profit</th><th>Margin</th></tr></thead>
+              <tbody>
+                <tr><td>Rajasthan 10D</td><td>₹12,80,000</td><td>₹8,96,000</td><td class="profit">₹3,84,000</td><td><span class="badge badge-green">30%</span></td></tr>
+                <tr><td>Manali 7D</td><td>₹9,25,000</td><td>₹6,47,500</td><td class="profit">₹2,77,500</td><td><span class="badge badge-green">30%</span></td></tr>
+                <tr><td>Kerala 5D</td><td>₹7,10,000</td><td>₹5,32,500</td><td class="profit">₹1,77,500</td><td><span class="badge badge-green">25%</span></td></tr>
+                <tr><td>Ladakh 8D</td><td>₹5,76,000</td><td>₹4,90,000</td><td class="profit">₹86,000</td><td><span class="badge badge-yellow">15%</span></td></tr>
+                <tr><td>Goa 4D</td><td>₹4,90,000</td><td>₹4,16,500</td><td class="profit">₹73,500</td><td><span class="badge badge-yellow">15%</span></td></tr>
+                <tr><td>Shimla Honeymoon</td><td>₹2,25,000</td><td>₹2,47,500</td><td class="loss">-₹22,500</td><td><span class="badge badge-red">-10%</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Revenue chart full width -->
+      <div class="card">
+        <div class="card-header"><div class="card-title">Revenue vs Expense Trend</div><div class="card-subtitle">Last 12 months</div></div>
+        <div class="bar-chart" id="pnl-chart" style="height:120px"></div>
+        <div style="display:flex;gap:16px;margin-top:12px">
+          <div style="font-size:11px;color:var(--muted)"><span style="display:inline-block;width:10px;height:10px;background:var(--accent);border-radius:2px;margin-right:4px"></span>Revenue</div>
+          <div style="font-size:11px;color:var(--muted)"><span style="display:inline-block;width:10px;height:10px;background:var(--danger);border-radius:2px;margin-right:4px"></span>Expenses</div>
+          <div style="font-size:11px;color:var(--muted)"><span style="display:inline-block;width:10px;height:10px;background:var(--accent2);border-radius:2px;margin-right:4px"></span>Profit</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== EXPENSES ===== -->
+    <div class="page" id="page-expenses">
+      <div class="page-header">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div><div class="page-title">Expense Tracker</div><div class="page-desc">Log and manage all operational costs</div></div>
+          <button class="btn btn-primary">+ Add Expense</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Expense Log</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Booking</th><th>Vendor</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              <tr><td>10 Jun 2025</td><td>🚌 Vehicle</td><td>Diesel refill Volvo BUS-01</td><td>#WC-2841</td><td>HP Petrol</td><td class="loss">₹18,500</td><td><span class="badge badge-green">Paid</span></td><td><div class="action-btns"><button class="icon-btn">✏️</button><button class="icon-btn">🗑️</button></div></td></tr>
+              <tr><td>9 Jun 2025</td><td>🏨 Hotel</td><td>2N stay Snow Valley Resort Manali</td><td>#WC-2841</td><td>Snow Valley</td><td class="loss">₹24,000</td><td><span class="badge badge-green">Paid</span></td><td><div class="action-btns"><button class="icon-btn">✏️</button><button class="icon-btn">🗑️</button></div></td></tr>
+              <tr><td>9 Jun 2025</td><td>🎙️ Guide</td><td>Local guide fee Manali</td><td>#WC-2841</td><td>Raj Sharma</td><td class="loss">₹4,000</td><td><span class="badge badge-yellow">Pending</span></td><td><div class="action-btns"><button class="icon-btn">✏️</button><button class="icon-btn">🗑️</button></div></td></tr>
+              <tr><td>8 Jun 2025</td><td>🍽️ Meals</td><td>Group dinner 6 pax Jaipur</td><td>#WC-2839</td><td>Royal Dining</td><td class="loss">₹9,600</td><td><span class="badge badge-green">Paid</span></td><td><div class="action-btns"><button class="icon-btn">✏️</button><button class="icon-btn">🗑️</button></div></td></tr>
+              <tr><td>8 Jun 2025</td><td>🎫 Permits</td><td>Amber Fort group tickets x6</td><td>#WC-2839</td><td>ASI</td><td class="loss">₹2,400</td><td><span class="badge badge-green">Paid</span></td><td><div class="action-btns"><button class="icon-btn">✏️</button><button class="icon-btn">🗑️</button></div></td></tr>
+              <tr><td>7 Jun 2025</td><td>🔧 Maintenance</td><td>Service Innova INN-05</td><td>—</td><td>Maruti Service</td><td class="loss">₹12,000</td><td><span class="badge badge-yellow">Pending</span></td><td><div class="action-btns"><button class="icon-btn">✏️</button><button class="icon-btn">🗑️</button></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== GUIDES ===== -->
+    <div class="page" id="page-guides">
+      <div class="page-header">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div><div class="page-title">Tour Guides</div><div class="page-desc">Staff directory and assignment management</div></div>
+          <button class="btn btn-primary">+ Add Guide</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Guide</th><th>Languages</th><th>Specialization</th><th>Rating</th><th>Tours Done</th><th>Current</th><th>Fee/Day</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Raj Sharma</strong><br><span style="font-size:10px;color:var(--muted)">+91 98001 00001</span></td><td><div class="tag">Hindi</div><div class="tag">English</div></td><td>Mountains</td><td>⭐ 4.9</td><td>142</td><td>#WC-2841</td><td>₹2,500</td><td><span class="badge badge-blue">On Tour</span></td></tr>
+              <tr><td><strong>Priya Nair</strong><br><span style="font-size:10px;color:var(--muted)">+91 97001 00002</span></td><td><div class="tag">Malayalam</div><div class="tag">English</div><div class="tag">Hindi</div></td><td>Beaches, Backwaters</td><td>⭐ 4.8</td><td>98</td><td>#WC-2840</td><td>₹2,200</td><td><span class="badge badge-blue">On Tour</span></td></tr>
+              <tr><td><strong>Amit Joshi</strong><br><span style="font-size:10px;color:var(--muted)">+91 96001 00003</span></td><td><div class="tag">Rajasthani</div><div class="tag">Hindi</div><div class="tag">English</div></td><td>Heritage, Desert</td><td>⭐ 4.7</td><td>204</td><td>#WC-2839</td><td>₹3,000</td><td><span class="badge badge-blue">On Tour</span></td></tr>
+              <tr><td><strong>Sunita Das</strong><br><span style="font-size:10px;color:var(--muted)">+91 95001 00004</span></td><td><div class="tag">Bengali</div><div class="tag">English</div></td><td>Beaches, Wildlife</td><td>⭐ 4.6</td><td>67</td><td>—</td><td>₹2,000</td><td><span class="badge badge-green">Available</span></td></tr>
+              <tr><td><strong>Vikram Singh</strong><br><span style="font-size:10px;color:var(--muted)">+91 94001 00005</span></td><td><div class="tag">Hindi</div><div class="tag">English</div><div class="tag">Punjabi</div></td><td>High Altitude, Adventure</td><td>⭐ 4.9</td><td>178</td><td>—</td><td>₹3,500</td><td><span class="badge badge-green">Available</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== REPORTS ===== -->
+    <div class="page" id="page-reports">
+      <div class="page-header">
+        <div class="page-title">Reports & Analytics</div>
+        <div class="page-desc">Generate and download business intelligence reports</div>
+      </div>
+      <div class="grid-3">
+        <div class="card" style="cursor:pointer;transition:.2s" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:36px;margin-bottom:12px">📊</div>
+          <div class="card-title">Monthly Revenue Report</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;margin-bottom:16px">Full P&L, revenue per package, partner performance</div>
+          <button class="btn btn-primary" style="width:100%">Generate PDF</button>
+        </div>
+        <div class="card" style="cursor:pointer;transition:.2s" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:36px;margin-bottom:12px">📋</div>
+          <div class="card-title">Booking Summary</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;margin-bottom:16px">All bookings with pax, vehicle, guide and payment status</div>
+          <button class="btn btn-info" style="width:100%">Export CSV</button>
+        </div>
+        <div class="card" style="cursor:pointer;transition:.2s" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:36px;margin-bottom:12px">🤝</div>
+          <div class="card-title">Partner Ledger</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;margin-bottom:16px">Outstanding payments, commissions, reconciliation</div>
+          <button class="btn btn-success" style="width:100%">Generate Report</button>
+        </div>
+        <div class="card" style="cursor:pointer;transition:.2s" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:36px;margin-bottom:12px">🚌</div>
+          <div class="card-title">Fleet Utilization</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;margin-bottom:16px">Vehicle usage, maintenance history, cost per km</div>
+          <button class="btn btn-ghost" style="width:100%">Export Excel</button>
+        </div>
+        <div class="card" style="cursor:pointer;transition:.2s" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:36px;margin-bottom:12px">👤</div>
+          <div class="card-title">Passenger Analytics</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;margin-bottom:16px">Demographics, repeat customers, verification status</div>
+          <button class="btn btn-ghost" style="width:100%">View Analytics</button>
+        </div>
+        <div class="card" style="cursor:pointer;transition:.2s" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:36px;margin-bottom:12px">📈</div>
+          <div class="card-title">Forecast & Budget</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;margin-bottom:16px">Next quarter projection based on booking trends</div>
+          <button class="btn btn-primary" style="width:100%">Run Forecast</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SETTINGS ===== -->
+    <div class="page" id="page-settings">
+      <div class="page-header">
+        <div class="page-title">System Settings</div>
+        <div class="page-desc">Configure company, pricing, and platform preferences</div>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="setTab(this,'settingsTab','company')">Company</div>
+        <div class="tab" onclick="setTab(this,'settingsTab','pricing')">Pricing Rules</div>
+        <div class="tab" onclick="setTab(this,'settingsTab','notif')">Notifications</div>
+        <div class="tab" onclick="setTab(this,'settingsTab','users')">Users & Roles</div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:16px">Company Profile</div>
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label">Company Name</label><input class="form-input" value="WanderCraft Tours Pvt. Ltd."></div>
+            <div class="form-group"><label class="form-label">GST Number</label><input class="form-input" value="27AABCW1234A1ZB"></div>
+            <div class="form-group form-full"><label class="form-label">Registered Address</label><input class="form-input" value="Plot 42, MG Road, Nashik, Maharashtra 422001"></div>
+            <div class="form-group"><label class="form-label">Phone</label><input class="form-input" value="+91 253 123 4567"></div>
+            <div class="form-group"><label class="form-label">Email</label><input class="form-input" value="admin@wandercraft.in"></div>
+          </div>
+          <div style="margin-top:16px"><button class="btn btn-primary">Save Changes</button></div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:16px">Commission & Pricing</div>
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label">Default Partner Commission %</label><input class="form-input" value="10" type="number"></div>
+            <div class="form-group"><label class="form-label">GST Rate %</label><input class="form-input" value="5" type="number"></div>
+            <div class="form-group"><label class="form-label">Cancellation Penalty %</label><input class="form-input" value="20" type="number"></div>
+            <div class="form-group"><label class="form-label">Advance Booking Discount %</label><input class="form-input" value="8" type="number"></div>
+            <div class="form-group form-full"><label class="form-label">Refund Policy</label><select class="form-input"><option>Full refund 30+ days</option><option>50% refund 15-30 days</option><option>No refund &lt;15 days</option></select></div>
+          </div>
+          <div style="margin-top:16px"><button class="btn btn-primary">Save Pricing Rules</button></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ===== MODALS ===== -->
+
+<!-- New Package Modal -->
+<div class="modal-overlay" id="pkg-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Create Tour Package</div>
+      <button class="modal-close" onclick="closeModal('pkg-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-section">
+        <div class="form-section-title">📦 Package Basics</div>
+        <div class="form-grid">
+          <div class="form-group form-full"><label class="form-label">Package Name</label><input class="form-input" placeholder="e.g. Manali Snow Retreat 7D/6N"></div>
+          <div class="form-group"><label class="form-label">Category</label><select class="form-input"><option>Adventure</option><option>Heritage</option><option>Beach</option><option>Honeymoon</option><option>Wildlife</option><option>Pilgrimage</option><option>International</option></select></div>
+          <div class="form-group"><label class="form-label">Destination</label><input class="form-input" placeholder="e.g. Manali, Himachal Pradesh"></div>
+          <div class="form-group"><label class="form-label">Number of Days</label><input class="form-input" type="number" placeholder="7" min="1"></div>
+          <div class="form-group"><label class="form-label">Number of Nights</label><input class="form-input" type="number" placeholder="6" min="0"></div>
+          <div class="form-group"><label class="form-label">Max Passengers</label><input class="form-input" type="number" placeholder="16" min="1"></div>
+          <div class="form-group"><label class="form-label">Min Passengers</label><input class="form-input" type="number" placeholder="4" min="1"></div>
+          <div class="form-group"><label class="form-label">Departure Frequency</label><select class="form-input"><option>Every Friday</option><option>Every Monday</option><option>Every Saturday</option><option>On Request</option><option>Fixed Dates</option></select></div>
+        </div>
+      </div>
+      <div class="form-section">
+        <div class="form-section-title">💰 Pricing</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Base Price / Person (₹)</label><input class="form-input" type="number" placeholder="18500"></div>
+          <div class="form-group"><label class="form-label">Child Price / Person (₹)</label><input class="form-input" type="number" placeholder="14000"></div>
+          <div class="form-group"><label class="form-label">Estimated Cost / Person (₹)</label><input class="form-input" type="number" placeholder="12000"></div>
+          <div class="form-group"><label class="form-label">Partner Discount %</label><input class="form-input" type="number" placeholder="10"></div>
+        </div>
+      </div>
+      <div class="form-section">
+        <div class="form-section-title">🚌 Vehicle & Accommodation</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Vehicle Type</label><select class="form-input"><option>Volvo Bus</option><option>AC Sleeper Bus</option><option>Tempo Traveller</option><option>Luxury Coaster</option><option>Innova Crysta</option><option>SUV Fleet</option></select></div>
+          <div class="form-group"><label class="form-label">Hotel Category</label><select class="form-input"><option>Budget 2★</option><option>Standard 3★</option><option>Premium 4★</option><option>Luxury 5★</option><option>Camp/Homestay</option></select></div>
+          <div class="form-group form-full"><label class="form-label">Itinerary (Day-wise)</label><textarea class="form-input" rows="4" placeholder="Day 1: Departure from Nashik...&#10;Day 2: Arrival at destination..."></textarea></div>
+          <div class="form-group form-full"><label class="form-label">Inclusions</label><input class="form-input" placeholder="Accommodation, Meals, Transport, Guide..."></div>
+          <div class="form-group form-full"><label class="form-label">Exclusions</label><input class="form-input" placeholder="Airfare, Personal expenses, Travel insurance..."></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('pkg-modal')">Cancel</button>
+      <button class="btn btn-ghost">Save as Draft</button>
+      <button class="btn btn-primary" onclick="closeModal('pkg-modal')">Publish Package</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Booking Modal -->
+<div class="modal-overlay" id="booking-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">New Booking</div>
+      <button class="modal-close" onclick="closeModal('booking-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-section">
+        <div class="form-section-title">📋 Booking Details</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Partner Agency</label><select class="form-input"><option>TravelNest Pvt. Ltd.</option><option>GlobeHop Tours</option><option>SkyBound Holidays</option><option>WanderlustCo</option></select></div>
+          <div class="form-group"><label class="form-label">Tour Package</label><select class="form-input"><option>Manali 7D/6N</option><option>Kerala 5D/4N</option><option>Rajasthan 10D/9N</option><option>Goa 4D/3N</option><option>Ladakh 8D/7N</option></select></div>
+          <div class="form-group"><label class="form-label">Departure Date</label><input class="form-input" type="date"></div>
+          <div class="form-group"><label class="form-label">Return Date</label><input class="form-input" type="date"></div>
+          <div class="form-group"><label class="form-label">Adults</label><input class="form-input" type="number" placeholder="4" min="1"></div>
+          <div class="form-group"><label class="form-label">Children</label><input class="form-input" type="number" placeholder="0" min="0"></div>
+        </div>
+      </div>
+      <div class="form-section">
+        <div class="form-section-title">👤 Lead Passenger</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" placeholder="Rahul Mehta"></div>
+          <div class="form-group"><label class="form-label">Phone</label><input class="form-input" placeholder="+91 98765 43210"></div>
+          <div class="form-group"><label class="form-label">Email</label><input class="form-input" placeholder="rahul@email.com"></div>
+          <div class="form-group"><label class="form-label">ID Proof Type</label><select class="form-input"><option>Aadhaar Card</option><option>Passport</option><option>Voter ID</option><option>Driving License</option></select></div>
+          <div class="form-group form-full"><label class="form-label">ID Number</label><input class="form-input" placeholder="XXXX-XXXX-4521"></div>
+          <div class="form-group form-full"><label class="form-label">Emergency Contact</label><input class="form-input" placeholder="Name & Phone"></div>
+        </div>
+      </div>
+      <div class="form-section">
+        <div class="form-section-title">🚌 Vehicle & Guide Assignment</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Assign Vehicle</label><select class="form-input"><option>Volvo BUS-01 (45 seats)</option><option>Tempo Traveller TT-02 (17 seats)</option><option>AC Sleeper SB-03 (36 seats)</option><option>Luxury Coaster LC-02 (30 seats)</option></select></div>
+          <div class="form-group"><label class="form-label">Assign Tour Guide</label><select class="form-input"><option>Raj Sharma (Mountains)</option><option>Priya Nair (Beaches)</option><option>Amit Joshi (Heritage)</option><option>Sunita Das (Wildlife)</option><option>Vikram Singh (Adventure)</option></select></div>
+        </div>
+      </div>
+      <div class="form-section" style="border:none;padding-bottom:0">
+        <div class="form-section-title">💳 Payment</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Total Amount (₹)</label><input class="form-input" placeholder="Auto-calculated"></div>
+          <div class="form-group"><label class="form-label">Advance Paid (₹)</label><input class="form-input" type="number" placeholder="0"></div>
+          <div class="form-group"><label class="form-label">Payment Mode</label><select class="form-input"><option>Bank Transfer</option><option>UPI</option><option>Cheque</option><option>Cash</option></select></div>
+          <div class="form-group"><label class="form-label">Special Notes</label><input class="form-input" placeholder="Any special requirements..."></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('booking-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal('booking-modal')">Confirm Booking</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Navigation
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(el) el.classList.add('active');
+  const titles = {
+    dashboard:'Dashboard', packages:'Tour Packages', bookings:'Bookings',
+    passengers:'Passengers', vehicles:'Fleet & Vehicles', partners:'Partners',
+    revenue:'Revenue & P&L', expenses:'Expenses', guides:'Tour Guides',
+    reports:'Reports', settings:'Settings'
+  };
+  document.getElementById('topbar-title').textContent = titles[id] || id;
+}
+
+function showQuickAction() { openModal('booking-modal'); }
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if(e.target === m) m.classList.remove('open'); });
+});
+
+function setTab(el, group, val) {
+  el.closest('.tabs').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// Animated counters
+function animateCounters() {
+  document.querySelectorAll('.num-anim[data-target]').forEach(el => {
+    const target = parseInt(el.dataset.target);
+    const duration = 1200;
+    const start = Date.now();
+    const step = () => {
+      const elapsed = Date.now() - start;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.floor(eased * target).toLocaleString('en-IN');
+      if (progress < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+// Build bar charts
+function buildChart(containerId, data, colors) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const max = Math.max(...data.flat());
+  el.innerHTML = '';
+  const months = ['Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun'];
+  data[0].forEach((_, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'bar-wrap';
+    data.forEach((series, si) => {
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      bar.style.background = colors[si];
+      bar.style.height = '0%';
+      bar.style.width = '45%';
+      bar.style.margin = '0 auto';
+      bar.style.maxWidth = '18px';
+      wrap.appendChild(bar);
+      setTimeout(() => { bar.style.height = ((series[i]/max)*100)+'%'; }, 100 + i*40);
+    });
+    const lbl = document.createElement('div');
+    lbl.className = 'bar-label';
+    lbl.textContent = months[i];
+    wrap.appendChild(lbl);
+    el.appendChild(wrap);
+  });
+}
+
+// Init
+window.addEventListener('load', () => {
+  animateCounters();
+  const revData = [380,420,510,480,550,620,590,680,720,810,760,850];
+  const profData = [95,105,128,120,138,155,148,170,180,203,190,213];
+  buildChart('revenue-chart', [revData, profData], ['var(--accent)','var(--accent2)']);
+  buildChart('pnl-chart', [revData, revData.map((v,i)=>v-profData[i]), profData], ['var(--accent)','var(--danger)','var(--accent2)']);
+});
+
+// Keyboard shortcut
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open'));
+});
+</script>
+</body>
+</html>
